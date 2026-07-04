@@ -98,3 +98,21 @@ export interface PriceTracking {
   blackFridayDeal: boolean;
   tip: string;
 }
+
+export type UserRole = 'admin' | 'user';
+
+export interface User {
+  id: string;
+  username: string;
+  password: string;
+  role: UserRole;
+  createdAt: string;
+  lastLoginAt?: string;
+}
+
+export interface LoginLog {
+  id: string;
+  username: string;
+  loginTime: string;
+  ip: string;
+}
