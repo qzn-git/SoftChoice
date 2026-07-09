@@ -1,0 +1,20 @@
+"use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = __importDefault(require("express"));
+const auth_1 = __importDefault(require("./auth"));
+const software_1 = __importDefault(require("./software"));
+const users_1 = __importDefault(require("./users"));
+const feedback_1 = __importDefault(require("./feedback"));
+const profile_1 = __importDefault(require("./profile"));
+const categories_1 = __importDefault(require("./categories"));
+const router = express_1.default.Router();
+router.use('/auth', auth_1.default);
+router.use('/software', software_1.default);
+router.use('/users', users_1.default);
+router.use('/feedback', feedback_1.default);
+router.use('/profile', profile_1.default);
+router.use('/categories', categories_1.default);
+exports.default = router;

@@ -1,1 +1,35 @@
-/需求1.0.docx
+node_modules
+# Gradle files
+.gradle/
+build/
+ 
+# Local configuration file
+local.properties
+ 
+# Android Studio generated files
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+output.json
+ 
+# VS Code specific
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+ 
+# Keystore files
+*.jks
+*.keystore
+ 
+# Log Files
+*.log
+ 
+# OS specific
+.DS_Store
+Thumbs.db
+AI生成项目
