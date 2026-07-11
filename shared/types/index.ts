@@ -5,8 +5,9 @@ export interface Software {
   shortDescription: string;
   description: string;
   platform: Platform[];
-  primaryCategory: string;
-  secondaryCategory: string;
+  category: Category;
+  primaryCategory?: string;
+  secondaryCategory?: string;
   tags: string[];
   price: PriceType;
   priceValue: string;

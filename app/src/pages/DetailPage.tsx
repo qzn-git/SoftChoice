@@ -1,7 +1,25 @@
-import { useState, useContext } from 'react';
+import { useState, useContext, useEffect } from 'react';
 import { softwareList } from '@shared/data/software';
 import { useStore } from '@/store/useStore';
 import { DarkModeContext } from '@/App';
+
+const AVATAR_COLORS = [
+  'bg-blue-500', 'bg-green-500', 'bg-purple-500', 'bg-pink-500',
+  'bg-indigo-500', 'bg-teal-500', 'bg-orange-500', 'bg-red-500',
+  'bg-cyan-500', 'bg-amber-500', 'bg-lime-500', 'bg-rose-500',
+];
+
+function getAvatarColor(name: string): string {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
+}
+
+function getInitial(name: string): string {
+  return name.charAt(0);
+}
 
 interface Props {
   id: string;
@@ -12,6 +30,11 @@ export default function DetailPage({ id, onBack }: Props) {
   const { darkMode } = useContext(DarkModeContext);
   const { favorites, compareList, toggleFavorite, toggleCompare } = useStore();
   const [activeTab, setActiveTab] = useState('overview');
+  const [imgError, setImgError] = useState<Set<string>>(new Set());
+  
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [id]);
   
   const software = softwareList.find((s) => s.id === id);
   const isFavorite = favorites.includes(id);
@@ -64,11 +87,20 @@ export default function DetailPage({ id, onBack }: Props) {
 
       <div className={`px-4 py-6 ${darkMode ? 'bg-gray-800' : 'bg-gradient-to-br from-primary-50 via-white to-accent-50'}`}>
         <div className="flex items-start gap-4">
-          <img
-            src={software.logo}
-            alt={software.name}
-            className="w-20 h-20 rounded-2xl object-cover shadow-lg"
-          />
+          {imgError.has(id) ? (
+            <div
+              className={`w-20 h-20 rounded-2xl shadow-lg flex items-center justify-center ${getAvatarColor(software.name)}`}
+            >
+              <span className="text-white text-3xl font-bold">{getInitial(software.name)}</span>
+            </div>
+          ) : (
+            <img
+              src={software.logo}
+              alt={software.name}
+              className="w-20 h-20 rounded-2xl object-cover shadow-lg"
+              onError={() => setImgError((prev) => new Set([...prev, id]))}
+            />
+          )}
           <div className="flex-1">
             <h1 className={`text-xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{software.name}</h1>
             <p className={`text-sm mt-1 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>{software.shortDescription}</p>
@@ -272,11 +304,20 @@ export default function DetailPage({ id, onBack }: Props) {
                     key={alt?.id}
                     className={`flex items-center gap-3 p-3 rounded-xl cursor-pointer ${darkMode ? 'bg-gray-700' : 'bg-gray-50'}`}
                   >
-                    <img
-                      src={alt?.logo}
-                      alt={alt?.name}
-                      className="w-10 h-10 rounded-lg object-cover"
-                    />
+                    {alt && imgError.has(alt.id) ? (
+                      <div
+                        className={`w-10 h-10 rounded-lg flex items-center justify-center ${getAvatarColor(alt.name)}`}
+                      >
+                        <span className="text-white text-lg font-bold">{getInitial(alt.name)}</span>
+                      </div>
+                    ) : (
+                      <img
+                        src={alt?.logo}
+                        alt={alt?.name}
+                        className="w-10 h-10 rounded-lg object-cover"
+                        onError={() => alt && setImgError((prev) => new Set([...prev, alt.id]))}
+                      />
+                    )}
                     <div className="flex-1">
                       <p className={`font-medium text-sm ${darkMode ? 'text-white' : 'text-gray-900'}`}>{alt?.name}</p>
                       <p className={`text-xs ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>{alt?.shortDescription}</p>

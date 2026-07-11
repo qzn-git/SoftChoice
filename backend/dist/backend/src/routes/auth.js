@@ -32,12 +32,21 @@ router.post('/login', (req, res) => __awaiter(void 0, void 0, void 0, function* 
     if (!isPasswordValid) {
         return res.json({ success: false, message: '用户名或密码错误' });
     }
-    const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
-    yield (0, database_1.execute)(`UPDATE users SET last_login_at = ? WHERE id = ?`, [now, user.id]);
+    const now = new Date().toLocaleString('zh-CN', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+    }).replace(/\//g, '-');
+    const formattedNow = now.replace(/(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})/, '$1-$2-$3 $4:$5:$6');
+    yield (0, database_1.execute)(`UPDATE users SET last_login_at = ? WHERE id = ?`, [formattedNow, user.id]);
     yield (0, database_1.execute)(`
     INSERT INTO login_logs (id, user_id, username, login_time, ip)
     VALUES (?, ?, ?, ?, ?)
-  `, [`log-${Date.now()}`, user.id, user.username, now, req.ip]);
+  `, [`log-${Date.now()}`, user.id, user.username, formattedNow, req.ip]);
     const token = (0, jwt_1.generateToken)(user.id, user.username, user.role);
     res.json({
         success: true,

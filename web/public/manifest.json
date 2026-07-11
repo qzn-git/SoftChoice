@@ -1,0 +1,17 @@
+﻿{
+  "name": "SoftChoice",
+  "short_name": "SoftChoice",
+  "description": "发现最适合你的软件",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#667eea",
+  "theme_color": "#667eea",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "lang": "zh-CN"
+}

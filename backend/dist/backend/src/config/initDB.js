@@ -54,7 +54,8 @@ function initDatabase() {
       short_description TEXT NOT NULL,
       description TEXT NOT NULL,
       platform TEXT NOT NULL,
-      category TEXT NOT NULL,
+      primary_category TEXT NOT NULL,
+      secondary_category TEXT NOT NULL,
       tags TEXT NOT NULL,
       price TEXT NOT NULL CHECK(price IN ('免费', '订阅', '买断', '免费增值')),
       price_value TEXT NOT NULL,
@@ -83,8 +84,8 @@ function initDatabase() {
       value_for_money REAL NOT NULL,
       design_quality REAL NOT NULL,
       alternatives TEXT NOT NULL DEFAULT '[]',
-      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      created_at TEXT NULL,
+      updated_at TEXT NULL
     )
   `);
         yield (0, database_1.execute)(`

@@ -281,7 +281,7 @@ export default function ListPage({ navigateTo, search, category, collection }: P
 
   return (
     <div className={`min-h-screen pb-20 ${darkMode ? 'bg-gray-900' : 'bg-gray-50'}`}>
-      {showAIDialog && <AISearchDialog onClose={() => setShowAIDialog(false)} />}
+      {showAIDialog && <AISearchDialog onClose={() => setShowAIDialog(false)} navigateTo={navigateTo} />}
 
       <header className={`sticky top-0 backdrop-blur-xl border-b px-4 py-3 z-40 ${darkMode ? 'bg-gray-800/95 border-gray-700' : 'bg-white/95 border-gray-100'}`}>
         <div className="relative">

@@ -2299,6 +2299,6 @@ exports.scenarios = [
     { id: 's4', name: '笔记工具', icon: '📝', category: '笔记工具' },
     { id: 's5', name: '修图软件', icon: '🎨', category: '修图设计' },
     { id: 's6', name: '聊天软件', icon: '💬', category: '即时通讯' },
-    { id: 's7', name: '代码编辑器', icon: '💻', category: '代码开发' },
+    { id: 's7', name: '代码编辑', icon: '💻', category: '代码开发' },
     { id: 's8', name: '浏览器', icon: '🌐', category: '浏览器' },
 ];

@@ -1,12 +1,6 @@
 import { useState } from 'react';
-import { Software } from '@shared/types';
+import type { Software } from '@shared/data/software';
 import { useStore } from '@/store/useStore';
-
-interface Props {
-  software: Software;
-  onSelect: () => void;
-  darkMode?: boolean;
-}
 
 const AVATAR_COLORS = [
   'bg-blue-500', 'bg-green-500', 'bg-purple-500', 'bg-pink-500',
@@ -26,11 +20,17 @@ function getInitial(name: string): string {
   return name.charAt(0);
 }
 
-export default function SoftwareCard({ software, onSelect, darkMode = false }: Props) {
+interface Props {
+  software: Software;
+  onSelect: () => void;
+  darkMode?: boolean;
+}
+
+export default function SoftwareCard({ software, onSelect, darkMode }: Props) {
+  const [imgError, setImgError] = useState(false);
   const { favorites, compareList, toggleFavorite, toggleCompare } = useStore();
   const isFavorite = favorites.includes(software.id);
   const isCompared = compareList.includes(software.id);
-  const [imgError, setImgError] = useState(false);
 
   const renderStars = (rating: number) => {
     const stars = [];
@@ -45,14 +45,19 @@ export default function SoftwareCard({ software, onSelect, darkMode = false }: P
   };
 
   return (
-    <div className={`rounded-2xl p-3 border cursor-pointer ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-100'}`} onClick={onSelect}>
-      <div className="flex justify-between gap-1 mb-2">
+    <div
+      onClick={onSelect}
+      className={`bg-white rounded-2xl p-3 border border-gray-100 cursor-pointer transition-all hover:shadow-md ${
+        darkMode ? 'bg-gray-800 border-gray-700' : ''
+      }`}
+    >
+      <div className="flex justify-between gap-1 mb-1.5">
         <button
           onClick={(e) => { e.stopPropagation(); toggleFavorite(software.id); }}
           className={`p-1.5 rounded-lg transition-all duration-200 ${
             isFavorite
               ? 'bg-red-50 text-red-500'
-              : darkMode ? 'bg-gray-700 text-gray-400' : 'bg-gray-50 text-gray-400'
+              : (darkMode ? 'bg-gray-700 text-gray-400 hover:text-red-400' : 'bg-gray-50 text-gray-400 hover:text-red-400')
           }`}
           title={isFavorite ? '取消收藏' : '收藏'}
         >
@@ -65,7 +70,7 @@ export default function SoftwareCard({ software, onSelect, darkMode = false }: P
           className={`p-1.5 rounded-lg transition-all duration-200 ${
             isCompared
               ? 'bg-blue-50 text-blue-600'
-              : darkMode ? 'bg-gray-700 text-gray-400' : 'bg-gray-50 text-gray-400'
+              : (darkMode ? 'bg-gray-700 text-gray-400 hover:text-blue-400' : 'bg-gray-50 text-gray-400 hover:text-blue-400')
           }`}
           title={isCompared ? '取消对比' : '加入对比'}
         >
@@ -84,17 +89,23 @@ export default function SoftwareCard({ software, onSelect, darkMode = false }: P
           <img
             src={software.logo}
             alt={software.name}
-            className={`w-12 h-12 rounded-xl object-cover shrink-0 ${darkMode ? 'bg-gray-700' : 'bg-gray-50'}`}
+            className="w-12 h-12 rounded-xl object-cover bg-gray-50 shrink-0"
             onError={() => setImgError(true)}
           />
         )}
         <div className="flex-1 min-w-0 text-center mt-2">
-          <h3 className={`font-semibold text-xs leading-tight line-clamp-2 ${darkMode ? 'text-white' : 'text-gray-900'}`}>{software.name}</h3>
-          <div className="flex items-center gap-1.5 mt-1.5 flex-wrap justify-center">
+          <h3 className={`font-semibold text-xs leading-tight line-clamp-2 ${
+            darkMode ? 'text-white' : 'text-gray-900'
+          }`}>
+            {software.name}
+          </h3>
+          <div className="flex items-center gap-1.5 mt-1.5 justify-center">
             <span className="text-yellow-500 text-xs font-medium">{renderStars(software.rating)}</span>
-            <span className={`text-[10px] ${darkMode ? 'text-gray-500' : 'text-gray-400'}`}>{software.rating}</span>
+            <span className={`text-[10px] ${darkMode ? 'text-gray-400' : 'text-gray-400'}`}>
+              {software.rating}
+            </span>
           </div>
-          <div className="flex items-center gap-1 mt-1 flex-wrap justify-center">
+          <div className="flex items-center gap-1 mt-1.5 justify-center flex-wrap">
             <span
               className={`px-1.5 py-0.5 text-[10px] rounded-md font-medium ${
                 software.price === '免费'
@@ -107,7 +118,9 @@ export default function SoftwareCard({ software, onSelect, darkMode = false }: P
               {software.priceValue}
             </span>
             {software.hasAds && (
-              <span className="px-1.5 py-0.5 bg-orange-50 text-orange-600 text-[10px] rounded-md">含广告</span>
+              <span className="px-1.5 py-0.5 bg-orange-50 text-orange-600 text-[10px] rounded-md">
+                含广告
+              </span>
             )}
           </div>
         </div>

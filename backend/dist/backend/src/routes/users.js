@@ -19,7 +19,14 @@ const auth_1 = require("../middleware/auth");
 const router = express_1.default.Router();
 router.get('/', auth_1.requireAdmin, (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     const results = yield (0, database_1.query)(`SELECT id, username, role, created_at, last_login_at FROM users ORDER BY created_at DESC`);
-    res.json({ success: true, data: results });
+    const users = results.map((user) => ({
+        id: user.id,
+        username: user.username,
+        role: user.role,
+        createdAt: user.created_at,
+        lastLoginAt: user.last_login_at,
+    }));
+    res.json({ success: true, data: users });
 }));
 router.post('/', auth_1.requireAdmin, (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     const { username, password, role = 'user' } = req.body;
@@ -34,11 +41,20 @@ router.post('/', auth_1.requireAdmin, (req, res) => __awaiter(void 0, void 0, vo
         return res.json({ success: false, message: '该用户名已存在' });
     }
     const hashedPassword = yield bcrypt_1.default.hash(password, 10);
-    const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
+    const now = new Date().toLocaleString('zh-CN', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+    }).replace(/\//g, '-');
+    const formattedNow = now.replace(/(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})/, '$1-$2-$3 $4:$5:$6');
     yield (0, database_1.execute)(`
     INSERT INTO users (id, username, password, role, created_at)
     VALUES (?, ?, ?, ?, ?)
-  `, [`user-${Date.now()}`, username.trim(), hashedPassword, role, now]);
+  `, [`user-${Date.now()}`, username.trim(), hashedPassword, role, formattedNow]);
     res.json({ success: true, message: '添加用户成功' });
 }));
 router.put('/:id', auth_1.requireAdmin, (req, res) => __awaiter(void 0, void 0, void 0, function* () {
@@ -55,6 +71,39 @@ router.put('/:id', auth_1.requireAdmin, (req, res) => __awaiter(void 0, void 0, 
     yield (0, database_1.execute)(`UPDATE users SET password = ? WHERE id = ?`, [hashedPassword, id]);
     res.json({ success: true, message: '密码修改成功' });
 }));
+router.get('/login-logs', auth_1.requireAdmin, (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    const results = yield (0, database_1.query)(`SELECT * FROM login_logs ORDER BY login_time DESC LIMIT 100`);
+    const logs = results.map((log) => ({
+        id: log.id,
+        userId: log.user_id,
+        username: log.username,
+        loginTime: log.login_time,
+        ip: log.ip,
+    }));
+    res.json({ success: true, data: logs });
+}));
+router.get('/login-logs/today', auth_1.requireAdmin, (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const results = yield (0, database_1.query)(`SELECT * FROM login_logs WHERE login_time LIKE ? ORDER BY login_time DESC`, [`${today}%`]);
+    const logs = results.map((log) => ({
+        id: log.id,
+        userId: log.user_id,
+        username: log.username,
+        loginTime: log.login_time,
+        ip: log.ip,
+    }));
+    res.json({ success: true, data: logs });
+}));
+router.delete('/login-logs', auth_1.requireAdmin, (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    yield (0, database_1.execute)(`DELETE FROM login_logs`);
+    res.json({ success: true, message: '所有登录日志已清除' });
+}));
+router.delete('/login-logs/:id', auth_1.requireAdmin, (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    const { id } = req.params;
+    yield (0, database_1.execute)(`DELETE FROM login_logs WHERE id = ?`, [id]);
+    res.json({ success: true, message: '登录日志已清除' });
+}));
 router.delete('/:id', auth_1.requireAdmin, (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     const { id } = req.params;
     const existing = yield (0, database_1.query)(`SELECT role FROM users WHERE id = ?`, [id]);
@@ -67,14 +116,5 @@ router.delete('/:id', auth_1.requireAdmin, (req, res) => __awaiter(void 0, void 
     }
     yield (0, database_1.execute)(`DELETE FROM users WHERE id = ?`, [id]);
     res.json({ success: true, message: '删除用户成功' });
-}));
-router.get('/login-logs', auth_1.requireAdmin, (req, res) => __awaiter(void 0, void 0, void 0, function* () {
-    const results = yield (0, database_1.query)(`SELECT * FROM login_logs ORDER BY login_time DESC LIMIT 100`);
-    res.json({ success: true, data: results });
-}));
-router.get('/login-logs/today', auth_1.requireAdmin, (req, res) => __awaiter(void 0, void 0, void 0, function* () {
-    const today = new Date().toISOString().slice(0, 10);
-    const results = yield (0, database_1.query)(`SELECT * FROM login_logs WHERE login_time LIKE ? ORDER BY login_time DESC`, [`${today}%`]);
-    res.json({ success: true, data: results });
 }));
 exports.default = router;

@@ -11,7 +11,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.initSoftwareData = initSoftwareData;
 const database_1 = require("./database");
-const { softwareList } = require('../../../shared/data/software');
+const { softwareList } = require('../shared/data/software');
 const categoryMapping = {
     '笔记工具': { primary: '教育学习', secondary: '笔记工具' },
     '修图设计': { primary: '商务办公', secondary: '修图设计' },

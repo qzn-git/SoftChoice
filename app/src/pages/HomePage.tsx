@@ -38,7 +38,7 @@ export default function HomePage({ navigateTo }: Props) {
 
   return (
     <div className={`min-h-screen pb-20 ${darkMode ? 'bg-gray-900' : 'bg-white'}`}>
-      {showAIDialog && <AISearchDialog onClose={() => setShowAIDialog(false)} />}
+      {showAIDialog && <AISearchDialog onClose={() => setShowAIDialog(false)} navigateTo={navigateTo} />}
 
       <section className={`relative overflow-hidden ${darkMode ? 'bg-gradient-to-br from-gray-800 via-gray-900 to-gray-800' : 'bg-gradient-to-br from-blue-50 via-white to-purple-50'}`}>
         <div className="absolute inset-0 overflow-hidden">
