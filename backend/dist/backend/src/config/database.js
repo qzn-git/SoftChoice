@@ -16,19 +16,18 @@ exports.initDatabaseConnection = initDatabaseConnection;
 exports.query = query;
 exports.execute = execute;
 const sql_js_1 = __importDefault(require("sql.js"));
-const dotenv_1 = __importDefault(require("dotenv"));
 const path_1 = __importDefault(require("path"));
 const fs_1 = __importDefault(require("fs"));
-dotenv_1.default.config();
-const dbPath = process.env.DB_PATH || './data/database.sqlite';
+const env_1 = require("./env");
+const dbPath = env_1.DB_PATH;
 const dbDir = path_1.default.dirname(dbPath);
+// 从 sql.js 包内解析 wasm 路径，避免依赖编译产物的目录层级
+const sqlJsDistDir = path_1.default.dirname(require.resolve('sql.js'));
 let db = null;
 function initDatabaseConnection() {
     return __awaiter(this, void 0, void 0, function* () {
         const SQL = yield (0, sql_js_1.default)({
-            locateFile: (file) => {
-                return path_1.default.join(__dirname, '../../dist', file);
-            }
+            locateFile: (file) => path_1.default.join(sqlJsDistDir, file)
         });
         if (!fs_1.default.existsSync(dbDir)) {
             fs_1.default.mkdirSync(dbDir, { recursive: true });

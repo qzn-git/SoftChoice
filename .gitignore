@@ -1,5 +1,15 @@
 node_modules
-*.env
+
+# 环境变量文件（含密钥，禁止提交）
+.env
+.env.*
+.env.local
+**/.env
+**/.env.*
+!**/.env.example
+
+# 运行时数据库（由后端首次启动时生成，包含账号数据）
+backend/data/*.sqlite
 # Gradle files
 .gradle/
 build/

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { User, Software, Feedback } from '@shared/types';
+import { hashPassword, verifyPassword } from '@/utils/password';
 
 interface CategoryItem {
   id: string;
@@ -41,43 +42,75 @@ const INITIAL_CATEGORIES: CategoryItem[] = [
   { id: 'cat-9-4', name: '购物比价', icon: '🛒', description: '购物、比价类软件', parentId: 'cat-9', softwareCount: 0, createdAt: '2024-01-01' },
 ];
 
-const ADMIN_USER: User = {
-  id: 'admin-001',
-  username: 'admin',
-  password: '12345',
-  role: 'admin',
-  createdAt: '2024-01-01',
-};
+interface LegacyStoredUser extends User {
+  password?: string;
+}
+
+// 旧版本把 users/currentUser 一起写进 zustand 持久化数据，启动时先清掉，避免明文密码残留
+function purgePersistedAccountData() {
+  try {
+    const raw = localStorage.getItem('softchoice-app-store');
+    if (!raw) return;
+    const parsed = JSON.parse(raw) as { state?: Record<string, unknown> };
+    const state = parsed?.state;
+    if (!state) return;
+    if ('users' in state || 'currentUser' in state) {
+      delete state.users;
+      delete state.currentUser;
+      localStorage.setItem('softchoice-app-store', JSON.stringify(parsed));
+    }
+  } catch { /* ignore */ }
+}
 
 function loadUsers(): User[] {
+  purgePersistedAccountData();
   try {
     const stored = localStorage.getItem('softchoice_app_users');
     if (stored) {
-      const users = JSON.parse(stored) as User[];
-      const adminIndex = users.findIndex((u) => u.username === 'admin');
-      if (adminIndex >= 0) {
-        if (users[adminIndex].password !== ADMIN_USER.password) {
-          users[adminIndex] = ADMIN_USER;
-          saveUsers(users);
-        }
-      } else {
-        users.push(ADMIN_USER);
-        saveUsers(users);
+      const users = JSON.parse(stored) as LegacyStoredUser[];
+      const hasLegacyPassword = users.some((user) => typeof user.password === 'string');
+      const sanitized = users
+        .filter((user) => {
+          if (typeof user.password === 'string') {
+            console.warn(`[安全] 用户 ${user.username} 的密码为旧版明文存储，无法安全迁移，已移除该账号，请重新注册。`);
+            return false;
+          }
+          return typeof user.passwordHash === 'string' && user.passwordHash.length > 0;
+        })
+        .map((user) => {
+          delete user.password;
+          return user;
+        });
+      if (hasLegacyPassword) {
+        saveUsers(sanitized);
       }
-      return users;
+      return sanitized;
     }
   } catch { /* ignore */ }
-  return [ADMIN_USER];
+  return [];
 }
 
 function saveUsers(users: User[]) {
   localStorage.setItem('softchoice_app_users', JSON.stringify(users));
 }
 
+function toSessionUser(user: User): User {
+  const sessionUser = { ...user };
+  delete sessionUser.passwordHash;
+  return sessionUser;
+}
+
 function loadCurrentUser(): User | null {
   try {
     const stored = localStorage.getItem('softchoice_app_current_user');
-    if (stored) return JSON.parse(stored);
+    if (stored) {
+      const user = JSON.parse(stored) as LegacyStoredUser;
+      if (typeof user.password === 'string' || !user.id) {
+        localStorage.removeItem('softchoice_app_current_user');
+        return null;
+      }
+      return toSessionUser(user);
+    }
   } catch { /* ignore */ }
   return null;
 }
@@ -142,10 +175,10 @@ interface AppState {
   setSelectedPriceType: (priceType: string) => void;
   setSortBy: (sort: string) => void;
   setDarkMode: (darkMode: boolean) => void;
-  login: (username: string, password: string) => { success: boolean; message: string };
+  login: (username: string, password: string) => Promise<{ success: boolean; message: string }>;
   logout: () => void;
-  register: (username: string, password: string) => { success: boolean; message: string };
-  changePassword: (oldPassword: string, newPassword: string) => { success: boolean; message: string };
+  register: (username: string, password: string) => Promise<{ success: boolean; message: string }>;
+  changePassword: (oldPassword: string, newPassword: string) => Promise<{ success: boolean; message: string }>;
   submitFeedback: (type: string, content: string, email?: string) => { success: boolean; message: string };
   replyFeedback: (feedbackId: string, content: string) => { success: boolean; message: string };
   resolveFeedback: (feedbackId: string) => void;
@@ -196,38 +229,33 @@ export const useStore = create(
   setSortBy: (sort) => set({ sortBy: sort }),
   setDarkMode: (darkMode) => set({ darkMode }),
 
-  login: (username, password) => {
+  login: async (username, password) => {
     const { users } = get();
-    
-    let user: User | undefined;
-    
-    if (username === 'admin') {
-      if (password === ADMIN_USER.password) {
-        const adminUser = users.find(u => u.username === 'admin');
-        if (adminUser && adminUser.password !== ADMIN_USER.password) {
-          const updatedAdmin = { ...ADMIN_USER, id: adminUser.id, createdAt: adminUser.createdAt };
-          const updatedUsers = users.map((u) => (u.id === adminUser.id ? updatedAdmin : u));
-          saveUsers(updatedUsers);
-          user = updatedAdmin;
-        } else {
-          user = adminUser || ADMIN_USER;
-        }
-      }
-    } else {
-      user = users.find((u) => u.username === username && u.password === password);
+    const user = users.find((u) => u.username === username);
+
+    if (!user?.passwordHash) {
+      return { success: false, message: '用户名或密码错误' };
     }
-    
-    if (!user) {
+
+    let isPasswordValid = false;
+    try {
+      isPasswordValid = await verifyPassword(password, user.passwordHash);
+    } catch {
+      return { success: false, message: '当前运行环境无法安全校验密码，请更新系统 WebView 后重试' };
+    }
+
+    if (!isPasswordValid) {
       return { success: false, message: '用户名或密码错误' };
     }
 
     const now = new Date().toISOString();
     const updatedUser = { ...user, lastLoginAt: now };
     const updatedUsers = users.map((u) => (u.id === user.id ? updatedUser : u));
+    const sessionUser = toSessionUser(updatedUser);
 
-    saveCurrentUser(updatedUser);
     saveUsers(updatedUsers);
-    set({ currentUser: updatedUser, users: updatedUsers });
+    saveCurrentUser(sessionUser);
+    set({ currentUser: sessionUser, users: updatedUsers });
     return { success: true, message: '登录成功' };
   },
 
@@ -236,7 +264,7 @@ export const useStore = create(
     set({ currentUser: null });
   },
 
-  register: (username, password) => {
+  register: async (username, password) => {
     const { users } = get();
     if (username.trim().length < 3) {
       return { success: false, message: '用户名至少需要3个字符' };
@@ -248,10 +276,17 @@ export const useStore = create(
       return { success: false, message: '该用户名已被注册' };
     }
 
+    let passwordHash: string;
+    try {
+      passwordHash = await hashPassword(password);
+    } catch {
+      return { success: false, message: '当前运行环境无法安全保存密码，请更新系统 WebView 后重试' };
+    }
+
     const newUser: User = {
       id: `user-${Date.now()}`,
       username: username.trim(),
-      password,
+      passwordHash,
       role: 'user',
       createdAt: new Date().toISOString(),
     };
@@ -261,12 +296,25 @@ export const useStore = create(
     return { success: true, message: '注册成功，请登录' };
   },
 
-  changePassword: (oldPassword, newPassword) => {
+  changePassword: async (oldPassword, newPassword) => {
     const { currentUser, users } = get();
     if (!currentUser) {
       return { success: false, message: '请先登录' };
     }
-    if (currentUser.password !== oldPassword) {
+
+    const storedUser = users.find((u) => u.id === currentUser.id);
+    if (!storedUser?.passwordHash) {
+      return { success: false, message: '账号信息异常，请重新登录' };
+    }
+
+    let isOldPasswordValid = false;
+    try {
+      isOldPasswordValid = await verifyPassword(oldPassword, storedUser.passwordHash);
+    } catch {
+      return { success: false, message: '当前运行环境无法安全校验密码，请更新系统 WebView 后重试' };
+    }
+
+    if (!isOldPasswordValid) {
       return { success: false, message: '原密码错误' };
     }
     if (newPassword.length < 4) {
@@ -276,12 +324,20 @@ export const useStore = create(
       return { success: false, message: '新密码不能与原密码相同' };
     }
 
-    const updatedUser = { ...currentUser, password: newPassword };
-    const updatedUsers = users.map((u) => (u.id === currentUser.id ? updatedUser : u));
+    let passwordHash: string;
+    try {
+      passwordHash = await hashPassword(newPassword);
+    } catch {
+      return { success: false, message: '当前运行环境无法安全保存密码，请更新系统 WebView 后重试' };
+    }
 
-    saveCurrentUser(updatedUser);
+    const updatedUser: User = { ...storedUser, passwordHash };
+    const updatedUsers = users.map((u) => (u.id === updatedUser.id ? updatedUser : u));
+    const sessionUser = toSessionUser(updatedUser);
+
     saveUsers(updatedUsers);
-    set({ currentUser: updatedUser, users: updatedUsers });
+    saveCurrentUser(sessionUser);
+    set({ currentUser: sessionUser, users: updatedUsers });
     return { success: true, message: '密码修改成功' };
   },
 
@@ -361,6 +417,15 @@ export const useStore = create(
     }),
     {
       name: 'softchoice-app-store',
+      // 账号数据只通过 loadUsers/loadCurrentUser 读取，避免密码摘要（以及旧版明文密码）进入持久化状态
+      partialize: (state) => ({ ...state, users: [], currentUser: null }),
+      // 兼容旧版本已写入的 users/currentUser，读取时直接丢弃，不做明文比对
+      merge: (persistedState, currentState) => {
+        const persisted = { ...(persistedState as Partial<AppState> | undefined) };
+        delete persisted.users;
+        delete persisted.currentUser;
+        return { ...currentState, ...persisted };
+      },
     }
   )
 );

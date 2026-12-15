@@ -7,17 +7,14 @@ exports.generateToken = generateToken;
 exports.verifyToken = verifyToken;
 exports.decodeToken = decodeToken;
 const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
-const dotenv_1 = __importDefault(require("dotenv"));
-dotenv_1.default.config();
-const JWT_SECRET = process.env.JWT_SECRET || 'softchoice_jwt_secret_key';
-const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
+const env_1 = require("../config/env");
 function generateToken(userId, username, role) {
     const payload = { userId, username, role };
-    return jsonwebtoken_1.default.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
+    return jsonwebtoken_1.default.sign(payload, env_1.JWT_SECRET, { expiresIn: env_1.JWT_EXPIRES_IN });
 }
 function verifyToken(token) {
     try {
-        return jsonwebtoken_1.default.verify(token, JWT_SECRET);
+        return jsonwebtoken_1.default.verify(token, env_1.JWT_SECRET);
     }
     catch (_a) {
         return null;

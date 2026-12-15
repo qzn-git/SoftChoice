@@ -16,7 +16,7 @@ export default function ChangePasswordPage({ onBack }: Props) {
   const [success, setSuccess] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setSuccess('');
@@ -38,7 +38,7 @@ export default function ChangePasswordPage({ onBack }: Props) {
         return;
       }
 
-      const result = changePassword(oldPassword, newPassword);
+      const result = await changePassword(oldPassword, newPassword);
       if (result.success) {
         onBack();
       } else {

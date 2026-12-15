@@ -1,10 +1,5 @@
 import jwt from 'jsonwebtoken';
-import dotenv from 'dotenv';
-
-dotenv.config();
-
-const JWT_SECRET = process.env.JWT_SECRET || 'softchoice_jwt_secret_key';
-const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
+import { JWT_EXPIRES_IN, JWT_SECRET } from '../config/env';
 
 export function generateToken(userId: string, username: string, role: string): string {
   const payload = { userId, username, role };

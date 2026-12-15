@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { softwareList } from '@/data/software';
 import { useStore } from '@/store/useStore';
+import { aiAPI } from '@/api';
 import { Software } from '@/types';
 import SoftwareCard from '@/components/SoftwareCard';
 
@@ -178,7 +179,7 @@ export default function AISearchDialog({ onClose }: { onClose: () => void }) {
     inputRef.current?.focus();
   }, []);
 
-  const handleSend = (query: string) => {
+  const handleSend = async (query: string) => {
     const q = query.trim();
     if (!q || isThinking) return;
 
@@ -186,11 +187,20 @@ export default function AISearchDialog({ onClose }: { onClose: () => void }) {
     setMessages((prev) => [...prev, { role: 'user', content: q }]);
     setIsThinking(true);
 
-    setTimeout(() => {
-      const { results, reply } = matchSoftware(q, userSoftwares);
-      setMessages((prev) => [...prev, { role: 'ai', content: reply, results }]);
-      setIsThinking(false);
-    }, 800 + Math.random() * 600);
+    const localResult = matchSoftware(q, userSoftwares);
+    let reply = localResult.reply;
+
+    try {
+      const result = await aiAPI.chat(q);
+      if (result.success && result.data?.content) {
+        reply = result.data.content;
+      }
+    } catch {
+      // 后端 AI 不可用时回退到本地匹配结果
+    }
+
+    setMessages((prev) => [...prev, { role: 'ai', content: reply, results: localResult.results }]);
+    setIsThinking(false);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {

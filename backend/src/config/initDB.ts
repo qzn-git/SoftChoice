@@ -1,4 +1,6 @@
+import bcrypt from 'bcrypt';
 import { query, execute } from './database';
+import { ADMIN_PASSWORD, ADMIN_USERNAME } from './env';
 
 export async function initDatabase() {
   await execute(`
@@ -126,14 +128,26 @@ export async function initDatabase() {
 }
 
 async function initAdminUser() {
-  const existing = await query(`SELECT id FROM users WHERE username = ?`, ['admin']);
+  if (!ADMIN_USERNAME || !ADMIN_PASSWORD) {
+    console.warn('[初始化] 未配置 ADMIN_USERNAME / ADMIN_PASSWORD，已跳过创建初始管理员账号。请参考 backend/.env.example 配置后重启。');
+    return;
+  }
+
+  const existing = await query(`SELECT id, password FROM users WHERE username = ?`, [ADMIN_USERNAME]);
+
   if (existing.length === 0) {
-    const bcrypt = require('bcrypt');
-    const hashedPassword = await bcrypt.hash('12345', 10);
+    const hashedPassword = await bcrypt.hash(ADMIN_PASSWORD, 10);
     await execute(`
       INSERT INTO users (id, username, password, role, created_at)
       VALUES (?, ?, ?, ?, datetime('now'))
-    `, ['admin-001', 'admin', hashedPassword, 'admin']);
+    `, [`admin-${Date.now()}`, ADMIN_USERNAME, hashedPassword, 'admin']);
+    console.log(`[初始化] 已根据环境变量创建管理员账号：${ADMIN_USERNAME}`);
+    return;
+  }
+
+  const matchesConfiguredPassword = await bcrypt.compare(ADMIN_PASSWORD, existing[0].password);
+  if (!matchesConfiguredPassword) {
+    console.warn(`[初始化] 管理员账号 ${ADMIN_USERNAME} 已存在，但密码与环境变量不一致；不会自动覆盖，请使用修改密码接口或清理数据库后重启。`);
   }
 }
 

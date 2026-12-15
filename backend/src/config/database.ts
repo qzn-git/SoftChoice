@@ -1,20 +1,18 @@
 import initSqlJs from 'sql.js';
-import dotenv from 'dotenv';
 import path from 'path';
 import fs from 'fs';
+import { DB_PATH } from './env';
 
-dotenv.config();
-
-const dbPath = process.env.DB_PATH || './data/database.sqlite';
+const dbPath = DB_PATH;
 const dbDir = path.dirname(dbPath);
+// 从 sql.js 包内解析 wasm 路径，避免依赖编译产物的目录层级
+const sqlJsDistDir = path.dirname(require.resolve('sql.js'));
 
 let db: any = null;
 
 export async function initDatabaseConnection(): Promise<void> {
   const SQL = await initSqlJs({
-    locateFile: (file: string) => {
-      return path.join(__dirname, '../../dist', file);
-    }
+    locateFile: (file: string) => path.join(sqlJsDistDir, file)
   });
 
   if (!fs.existsSync(dbDir)) {

@@ -96,8 +96,9 @@ export interface Scenario {
 export interface User {
   id: string;
   username: string;
-  password: string;
   role: 'admin' | 'user';
   createdAt: string;
   lastLoginAt?: string;
+  // 仅保存加盐 PBKDF2 摘要，不保存明文密码
+  passwordHash?: string;
 }

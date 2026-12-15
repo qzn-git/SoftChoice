@@ -124,10 +124,11 @@ export type UserRole = 'admin' | 'user';
 export interface User {
   id: string;
   username: string;
-  password: string;
   role: UserRole;
   createdAt: string;
   lastLoginAt?: string;
+  // 仅离线端（app/）使用：加盐 PBKDF2 摘要，任何情况下都不保存明文密码
+  passwordHash?: string;
 }
 
 export interface LoginLog {
