@@ -21,7 +21,7 @@ export default function RegisterPage({ onBack, onSuccess }: Props) {
     return null;
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setSuccess('');
@@ -35,7 +35,7 @@ export default function RegisterPage({ onBack, onSuccess }: Props) {
       return;
     }
 
-    const result = register(username.trim(), password);
+    const result = await register(username.trim(), password);
     if (result.success) {
       setSuccess(result.message);
       setTimeout(() => onSuccess(), 1500);

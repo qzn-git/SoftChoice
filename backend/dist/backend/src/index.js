@@ -14,14 +14,12 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = __importDefault(require("express"));
 const cors_1 = __importDefault(require("cors"));
-const dotenv_1 = __importDefault(require("dotenv"));
 const routes_1 = __importDefault(require("./routes"));
 const initDB_1 = require("./config/initDB");
 const initSoftware_1 = require("./config/initSoftware");
 const database_1 = require("./config/database");
-dotenv_1.default.config();
+const env_1 = require("./config/env");
 const app = (0, express_1.default)();
-const PORT = process.env.PORT || 3001;
 app.use((0, cors_1.default)());
 app.use(express_1.default.json({ limit: '10mb' }));
 app.use(express_1.default.urlencoded({ extended: true }));
@@ -36,8 +34,8 @@ function startServer() {
             yield (0, initDB_1.initDatabase)();
             yield (0, initSoftware_1.initSoftwareData)();
             console.log('数据库初始化完成');
-            app.listen(PORT, () => {
-                console.log(`服务器运行在 http://localhost:${PORT}`);
+            app.listen(env_1.PORT, () => {
+                console.log(`服务器运行在 http://localhost:${env_1.PORT}`);
             });
         }
         catch (error) {

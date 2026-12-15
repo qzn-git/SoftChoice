@@ -8,9 +8,14 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.initDatabase = initDatabase;
+const bcrypt_1 = __importDefault(require("bcrypt"));
 const database_1 = require("./database");
+const env_1 = require("./env");
 function initDatabase() {
     return __awaiter(this, void 0, void 0, function* () {
         yield (0, database_1.execute)(`
@@ -132,14 +137,23 @@ function initDatabase() {
 }
 function initAdminUser() {
     return __awaiter(this, void 0, void 0, function* () {
-        const existing = yield (0, database_1.query)(`SELECT id FROM users WHERE username = ?`, ['admin']);
+        if (!env_1.ADMIN_USERNAME || !env_1.ADMIN_PASSWORD) {
+            console.warn('[初始化] 未配置 ADMIN_USERNAME / ADMIN_PASSWORD，已跳过创建初始管理员账号。请参考 backend/.env.example 配置后重启。');
+            return;
+        }
+        const existing = yield (0, database_1.query)(`SELECT id, password FROM users WHERE username = ?`, [env_1.ADMIN_USERNAME]);
         if (existing.length === 0) {
-            const bcrypt = require('bcrypt');
-            const hashedPassword = yield bcrypt.hash('12345', 10);
+            const hashedPassword = yield bcrypt_1.default.hash(env_1.ADMIN_PASSWORD, 10);
             yield (0, database_1.execute)(`
       INSERT INTO users (id, username, password, role, created_at)
       VALUES (?, ?, ?, ?, datetime('now'))
-    `, ['admin-001', 'admin', hashedPassword, 'admin']);
+    `, [`admin-${Date.now()}`, env_1.ADMIN_USERNAME, hashedPassword, 'admin']);
+            console.log(`[初始化] 已根据环境变量创建管理员账号：${env_1.ADMIN_USERNAME}`);
+            return;
+        }
+        const matchesConfiguredPassword = yield bcrypt_1.default.compare(env_1.ADMIN_PASSWORD, existing[0].password);
+        if (!matchesConfiguredPassword) {
+            console.warn(`[初始化] 管理员账号 ${env_1.ADMIN_USERNAME} 已存在，但密码与环境变量不一致；不会自动覆盖，请使用修改密码接口或清理数据库后重启。`);
         }
     });
 }

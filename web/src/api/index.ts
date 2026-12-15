@@ -231,6 +231,16 @@ export const profileAPI = {
   },
 };
 
+export const aiAPI = {
+  // AI 密钥只保存在后端，前端仅调用后端代理接口
+  chat: async (message: string): Promise<ApiResponse<{ content: string }>> => {
+    return request('/ai/chat', {
+      method: 'POST',
+      body: JSON.stringify({ message }),
+    });
+  },
+};
+
 export const categoriesAPI = {
   getAll: async (): Promise<ApiResponse<any[]>> => {
     return request('/categories');

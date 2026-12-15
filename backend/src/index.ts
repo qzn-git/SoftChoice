@@ -1,15 +1,12 @@
 import express from 'express';
 import cors from 'cors';
-import dotenv from 'dotenv';
 import routes from './routes';
 import { initDatabase } from './config/initDB';
 import { initSoftwareData } from './config/initSoftware';
 import { initDatabaseConnection } from './config/database';
-
-dotenv.config();
+import { PORT } from './config/env';
 
 const app = express();
-const PORT = process.env.PORT || 3001;
 
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));

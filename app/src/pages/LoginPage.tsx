@@ -20,7 +20,7 @@ export default function LoginPage({ onBack, onSuccess, onRegister }: Props) {
     return null;
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
@@ -29,7 +29,7 @@ export default function LoginPage({ onBack, onSuccess, onRegister }: Props) {
       return;
     }
 
-    const result = login(username.trim(), password);
+    const result = await login(username.trim(), password);
     if (result.success) {
       onSuccess();
     } else {

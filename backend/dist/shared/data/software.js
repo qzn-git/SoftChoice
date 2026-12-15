@@ -1819,7 +1819,7 @@ exports.softwareList = [
     {
         id: '62',
         name: '快手',
-        logo: 'https://img.icons8.com/color/96/kuaishou.png',
+        logo: 'https://img.icons8.com/color/96/film.png',
         shortDescription: '国内领先短视频社区，记录和分享真实生活',
         description: '快手是国内领先的短视频社区平台，以"记录世界，记录你"为理念，强调普通人的真实生活记录。与抖音不同，快手更注重社区氛围和普惠流量分发，让更多普通创作者获得曝光。支持短视频、直播、电商、小游戏等多元功能。',
         platform: ['iOS', 'Android'],
